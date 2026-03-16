@@ -127,9 +127,9 @@ class DataFieldRenderer {
             // Calculate width of decimal part to reserve proper space
             var decWidth = dc.getTextWidthInPixels(decPart, _fontDecimals47);
             
-            // Draw integer part
+            // Draw integer part - flush against the decimal part with no extra gap
             dc.drawText(
-                x + w - 5 - decWidth - 5,  // Reserve space for decimal part + 5px margin
+                x + w - 5 - decWidth,
                 valueY,
                 _fontNumbers56,
                 intPart,
@@ -137,7 +137,9 @@ class DataFieldRenderer {
             );
             
             // Draw decimal part with Decimals47/Decimals35 font (elevated, no comma) in white
-            var decY = valueY - 5;  // Elevate 5px to position it higher (was 12px, reduced by 7px)
+            // Time fields have 2-digit decPart (seconds), others have 1 digit
+            var isTimeField = (decPart.length() == 2);
+            var decY = isTimeField ? valueY - 2 : valueY - 5;
             dc.drawText(
                 x + w - 5,
                 decY,
@@ -232,9 +234,9 @@ class DataFieldRenderer {
             // Calculate width of decimal part to reserve proper space
             var decWidth = dc.getTextWidthInPixels(decPart, _fontDecimals47);
             
-            // Draw integer part
+            // Draw integer part - flush against the decimal part with no extra gap
             dc.drawText(
-                x + w - 5 - decWidth - 5,  // Reserve space for decimal part + 5px margin
+                x + w - 5 - decWidth,
                 valueY,
                 _fontNumbers56,
                 intPart,
@@ -242,7 +244,9 @@ class DataFieldRenderer {
             );
             
             // Draw decimal part with Decimals47/Decimals35 font (elevated, no comma)
-            var decY = valueY - 5;  // Elevate 5px to position it higher (was 12px, reduced by 7px)
+            // Time fields have 2-digit decPart (seconds), others have 1 digit
+            var isTimeField = (decPart.length() == 2);
+            var decY = isTimeField ? valueY - 2 : valueY - 5;
             dc.drawText(
                 x + w - 5,
                 decY,

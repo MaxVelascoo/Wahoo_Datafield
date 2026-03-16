@@ -84,8 +84,10 @@ class DataSource {
             }
         } else if (dataType == :timerTime) {
             value = _activityInfo.timerTime;
-            if (value == null) { 
-                value = _debugMode ? 41000 : 0; // 0:41 or 0:00
+            if (_debugMode) { 
+                value = 4521000; // Always show 1:15:21 in debug mode
+            } else if (value == null) {
+                value = 0;
             }
         } else if (dataType == :distance) {
             value = _activityInfo.elapsedDistance;
@@ -321,14 +323,14 @@ class DataSource {
         var mins = (totalSecs % 3600) / 60;
         var secs = totalSecs % 60;
         
-        // Format based on whether hours > 0
+        // Always use # to separate seconds so they render with decimals35 font (elevated)
         if (hours > 0) {
-            // H:MM:SS format - keep traditional format for hours
+            // H:MM#SS - colon between hours and minutes, # before seconds
             return hours.format("%d") + ":" + 
-                   mins.format("%02d") + ":" + 
+                   mins.format("%02d") + "#" + 
                    secs.format("%02d");
         } else {
-            // M#SS format - use # to separate minutes and seconds for decimal-style rendering
+            // M#SS
             return mins.format("%d") + "#" + 
                    secs.format("%02d");
         }

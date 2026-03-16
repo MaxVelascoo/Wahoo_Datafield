@@ -1,0 +1,14 @@
+<fonts>
+    <!-- Fuentes para layout de 5 bloques -->
+    <font id="Numbers56_5" filename="layout_5blocks/numbers56px.fnt" filter="0123456789:/na" />
+    <font id="Numbers124_5" filename="layout_5blocks/numbers124px.fnt" filter="0123456789" />
+    <font id="Letters33_5" filename="layout_5blocks/letters33px.fnt" filter="ABCDEFGHIJKLMNOPQRSTUVWXYZ " />
+    <font id="Decimals47_5" filename="layout_5blocks/decimals47px.fnt" filter="0123456789," />
+    
+    <!-- Fuentes para layout de 7 bloques -->
+    <font id="Numbers62_7" filename="layout_7blocks/numbers62px.fnt" filter="0123456789:/na-" />
+    <font id="Numbers105_7" filename="layout_7blocks/numbers105px.fnt" filter="0123456789" />
+    <font id="Letters19_7" filename="layout_7blocks/letters19px.fnt" filter="ABCDEFGHIJKLMNOPQRSTUVWXYZ" />
+    <font id="Letters26_7" filename="layout_7blocks/letters26px.fnt" filter="ABCDEFGHIJKLMNOPQRSTUVWXYZ3/ " />
+    <font id="Decimals35_7" filename="layout_7blocks/decimals35px.fnt" filter="0123456789," />
+</fonts>

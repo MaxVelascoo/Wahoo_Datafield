@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚴 Configurador Gahoo Data Field</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        .section h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #34495e;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        .block-config {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+        .block-title {
+            grid-column: 1 / -1;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .large-block {
+            background: #e8f5e8;
+            border-color: #27ae60;
+        }
+        .button {
+            background: #3498db;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        .button:hover {
+            background: #2980b9;
+        }
+        .button.success {
+            background: #27ae60;
+        }
+        .preview {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .layout-preview {
+            display: grid;
+            gap: 10px;
+            margin: 20px 0;
+            max-width: 300px;
+        }
+        .layout-5 {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 100px 50px 50px;
+        }
+        .layout-7 {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 80px 40px 40px 40px;
+        }
+        .preview-block {
+            background: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .preview-block.large {
+            grid-column: 1 / -1;
+            background: #3498db;
+            color: white;
+        }
+        .preview-block.zone {
+            background: #e74c3c;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚴 Configurador Gahoo Data Field</h1>
+        
+        <!-- Configuración General -->
+        <div class="section">
+            <h3>⚙️ Configuración General</h3>
+            <div class="form-group">
+                <label for="blockCount">Número de bloques:</label>
+                <select id="blockCount" onchange="updateLayout()">
+                    <option value="5">5 bloques (2x2 + 1 grande)</option>
+                    <option value="7" selected>7 bloques (3x2 + 1 grande)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="ftp">FTP (Potencia Umbral Funcional):</label>
+                <input type="number" id="ftp" value="304" min="100" max="500">
+            </div>
+            <div class="form-group">
+                <label for="maxHR">Frecuencia Cardíaca Máxima:</label>
+                <input type="number" id="maxHR" value="185" min="120" max="220">
+            </div>
+        </div>
+
+        <!-- Vista Previa del Layout -->
+        <div class="section">
+            <h3>👁️ Vista Previa</h3>
+            <div id="layoutPreview" class="layout-preview layout-7">
+                <!-- Se genera dinámicamente -->
+            </div>
+        </div>
+
+        <!-- Configuración de Bloques -->
+        <div class="section">
+            <h3>📊 Configuración de Bloques</h3>
+            <div id="blocksConfig">
+                <!-- Se genera dinámicamente -->
+            </div>
+        </div>
+
+        <!-- Botones -->
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="button" onclick="generateConfig()">📄 Generar Configuración</button>
+            <button class="button success" onclick="downloadConfig()">💾 Descargar Config.mc</button>
+        </div>
+
+        <!-- Preview del código -->
+        <div id="codePreview" class="preview" style="display: none;"></div>
+    </div>
+
+    <script>
+        const dataTypes = {
+            'power': 'Potencia (W)',
+            'heartRate': 'Pulso (BPM)', 
+            'speed': 'Velocidad (KM/H)',
+            'cadence': 'Cadencia (RPM)',
+            'distance': 'Distancia (KM)',
+            'timerTime': 'Tiempo',
+            'elevationGain': 'Desnivel (m)',
+            'calories': 'Calorías',
+            'normalizedPower': 'NP (W)',
+            'avgNormalizedPower': 'NP Medio (W)',
+            'avgPower': 'Potencia Media (W)',
+            'avgSpeed': 'Velocidad Media (KM/H)',
+            'grade': 'Inclinación (%)'
+        };
+
+        const defaultLabels = {
+            'power': 'W 3SEC',
+            'heartRate': 'BPM',
+            'speed': 'KM/H', 
+            'cadence': 'RPM',
+            'distance': 'KM',
+            'timerTime': 'TIME',
+            'elevationGain': 'M ASCENT',
+            'calories': 'CAL',
+            'normalizedPower': 'NP',
+            'avgNormalizedPower': 'AVG NP',
+            'avgPower': 'AVG PWR',
+            'avgSpeed': 'AVG KM/H',
+            'grade': 'GRADE'
+        };
+
+        let currentConfig = {
+            blockCount: 7,
+            ftp: 304,
+            maxHR: 185,
+            blocks: [
+                { type: 'power', label: 'W 3SEC', zoneColor: true, isLarge: true },
+                { type: 'heartRate', label: 'BPM', zoneColor: true, isLarge: false },
+                { type: 'speed', label: 'KM/H', zoneColor: false, isLarge: false },
+                { type: 'cadence', label: 'RPM', zoneColor: false, isLarge: false },
+                { type: 'distance', label: 'KM', zoneColor: false, isLarge: false },
+                { type: 'timerTime', label: 'TIME', zoneColor: false, isLarge: false },
+                { type: 'elevationGain', label: 'M ASCENT', zoneColor: false, isLarge: false }
+            ]
+        };
+
+        function updateLayout() {
+            const blockCount = parseInt(document.getElementById('blockCount').value);
+            currentConfig.blockCount = blockCount;
+            
+            // Ajustar bloques según el layout
+            if (blockCount === 5) {
+                currentConfig.blocks = currentConfig.blocks.slice(0, 5);
+                document.getElementById('layoutPreview').className = 'layout-preview layout-5';
+            } else {
+                // Asegurar que tenemos 7 bloques
+                while (currentConfig.blocks.length < 7) {
+                    currentConfig.blocks.push({
+                        type: 'calories',
+                        label: 'CAL', 
+                        zoneColor: false,
+                        isLarge: false
+                    });
+                }
+                document.getElementById('layoutPreview').className = 'layout-preview layout-7';
+            }
+            
+            renderBlocksConfig();
+            updatePreview();
+        }
+
+        function renderBlocksConfig() {
+            const container = document.getElementById('blocksConfig');
+            container.innerHTML = '';
+            
+            currentConfig.blocks.forEach((block, index) => {
+                const blockDiv = document.createElement('div');
+                blockDiv.className = `block-config ${block.isLarge ? 'large-block' : ''}`;
+                
+                blockDiv.innerHTML = `
+                    <div class="block-title">
+                        ${block.isLarge ? '🔥 Bloque Principal' : `📊 Bloque ${index}`} 
+                        ${block.isLarge ? '(Grande)' : '(Pequeño)'}
+                    </div>
+                    <div>
+                        <label>Tipo de dato:</label>
+                        <select onchange="updateBlock(${index}, 'type', this.value)">
+                            ${Object.entries(dataTypes).map(([key, label]) => 
+                                `<option value="${key}" ${block.type === key ? 'selected' : ''}>${label}</option>`
+                            ).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label>Etiqueta:</label>
+                        <input type="text" value="${block.label}" 
+                               onchange="updateBlock(${index}, 'label', this.value)" 
+                               maxlength="8">
+                    </div>
+                    <div>
+                        <label>Color de zona:</label>
+                        <select onchange="updateBlock(${index}, 'zoneColor', this.value === 'true')"
+                                ${!['power', 'heartRate', 'grade'].includes(block.type) ? 'disabled' : ''}>
+                            <option value="true" ${block.zoneColor ? 'selected' : ''}>Sí</option>
+                            <option value="false" ${!block.zoneColor ? 'selected' : ''}>No</option>
+                        </select>
+                        ${!['power', 'heartRate', 'grade'].includes(block.type) ? 
+                          '<small style="color: #7f8c8d;">Solo disponible para Potencia, Pulso e Inclinación</small>' : ''}
+                    </div>
+                `;
+                
+                container.appendChild(blockDiv);
+            });
+        }
+
+        function updateBlock(index, property, value) {
+            currentConfig.blocks[index][property] = value;
+            
+            // Auto-actualizar etiqueta si se cambia el tipo
+            if (property === 'type') {
+                currentConfig.blocks[index].label = defaultLabels[value];
+                // Deshabilitar zona de color si no es power, heartRate o grade
+                if (!['power', 'heartRate', 'grade'].includes(value)) {
+                    currentConfig.blocks[index].zoneColor = false;
+                }
+            }
+            
+            renderBlocksConfig();
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const preview = document.getElementById('layoutPreview');
+            preview.innerHTML = '';
+            
+            currentConfig.blocks.forEach((block, index) => {
+                const blockEl = document.createElement('div');
+                blockEl.className = `preview-block ${block.isLarge ? 'large' : ''} ${block.zoneColor ? 'zone' : ''}`;
+                blockEl.textContent = `${block.label}\\n${dataTypes[block.type]}`;
+                preview.appendChild(blockEl);
+            });
+        }
+
+        function generateConfig() {
+            // Actualizar valores generales
+            currentConfig.ftp = parseInt(document.getElementById('ftp').value);
+            currentConfig.maxHR = parseInt(document.getElementById('maxHR').value);
+            
+            const configCode = generateConfigMC();
+            document.getElementById('codePreview').textContent = configCode;
+            document.getElementById('codePreview').style.display = 'block';
+        }
+
+        function generateConfigMC() {
+            const blocks = currentConfig.blocks.map((block, index) => {
+                return `        // ${block.isLarge ? 'Large block' : `Row ${Math.floor((index-1)/2) + 1}, Col ${((index-1) % 2) + 1}`} - ${dataTypes[block.type]}
+        { 
+            :dataType => :${block.type}, 
+            :label => "${block.label}", 
+            :isLarge => ${block.isLarge}, 
+            :zoneColorEnabled => ${block.zoneColor}, 
+            :position => ${index} 
+        }`;
+            }).join(',\n');
+
+            return `using Toybox.Graphics;
+
+// Configuration module for modular data field
+// Generated automatically by Gahoo Configurator
+class Config {
+    
+    // Layout configuration
+    // Defines the structure of blocks on screen
+    // 
+    // SUPPORTED LAYOUTS (optimized for small screens):
+    // - 5 blocks: blockCount=5, largeBlockHeight=135, smallBlockRows=2, smallBlockCols=2
+    // - 7 blocks: blockCount=7, largeBlockHeight=105, smallBlockRows=3, smallBlockCols=2
+    //
+    // IMPORTANT: Always use smallBlockCols=2 (max 2 columns)
+    // More columns make numbers too small to read during activity
+    static const LAYOUT = {
+        :blockCount => ${currentConfig.blockCount},           // Total number of blocks (1 large + ${currentConfig.blockCount-1} small)
+        :largeBlockHeight => ${currentConfig.blockCount === 5 ? 135 : 105},   // Height in pixels for the large block
+        :smallBlockRows => ${currentConfig.blockCount === 5 ? 2 : 3},       // Number of rows for small blocks
+        :smallBlockCols => 2        // Number of columns for small blocks (MAX 2!)
+    };
+    
+    // Block configurations
+    // Position 0 = large block (top)
+    // Positions 1-${currentConfig.blockCount-1} = small blocks (left-to-right, top-to-bottom)
+    // Layout: ${currentConfig.blockCount === 5 ? '2' : '3'} rows x 2 columns
+    static const BLOCKS = [
+${blocks}
+    ];
+    
+    // Debug mode - set to true for testing with example values, false for production
+    static const DEBUG_MODE = true;  // Change to false before compiling for Garmin
+    
+    // Training thresholds
+    static const FTP = ${currentConfig.ftp};         // Functional Threshold Power in watts
+    static const MAX_HR = ${currentConfig.maxHR};      // Maximum heart rate (set your real max HR)
+    static const LTHR = null;       // Lactate threshold heart rate (null = not configured)
+    
+    // Power zone definitions
+    // Each zone has min/max percentage of FTP and a color
+    static const POWER_ZONES = [
+        { :min => 0.00, :max => 0.55, :color => 0x9B9B9B },  // Zone 1: Recovery (gray)
+        { :min => 0.55, :max => 0.75, :color => 0x0046C7 },  // Zone 2: Endurance (dark blue)
+        { :min => 0.75, :max => 0.90, :color => 0x7CB8E8 },  // Zone 3: Tempo (light blue)
+        { :min => 0.90, :max => 1.05, :color => 0xD4A855 },  // Zone 4: Threshold (yellow)
+        { :min => 1.05, :max => 1.20, :color => 0x6FB357 },  // Zone 5: VO2 Max (green)
+        { :min => 1.20, :max => 1.50, :color => 0xE07856 },  // Zone 6: Anaerobic (light orange)
+        { :min => 1.50, :max => 9.99, :color => 0xC85A4E }   // Zone 7: Neuromuscular (red-orange)
+    ];
+    
+    // Heart rate zone definitions
+    // Based on percentage of MAX_HR
+    static const HR_ZONES = [
+        { :min => 0.00, :max => 0.60, :color => 0x9B9B9B },  // Zone 1: Recovery (gray)
+        { :min => 0.60, :max => 0.70, :color => 0x0046C7 },  // Zone 2: Easy (dark blue)
+        { :min => 0.70, :max => 0.80, :color => 0x7CB8E8 },  // Zone 3: Aerobic (light blue)
+        { :min => 0.80, :max => 0.90, :color => 0xD4A855 },  // Zone 4: Threshold (yellow)
+        { :min => 0.90, :max => 1.00, :color => 0xE07856 },  // Zone 5: Maximum (orange)
+        { :min => 1.00, :max => 9.99, :color => 0xC85A4E }   // Zone 6: Above max (red)
+    ];
+    
+    // Grade zone definitions
+    // Based on percentage of incline
+    static const GRADE_ZONES = [
+        { :min => -99.0, :max => 0.5, :color => 0xACAAAAD },   // < 0.5%: Light gray (flat/downhill)
+        { :min => 0.5, :max => 4.0, :color => 0x6AE141 },     // 0.5%-3.99%: Green (easy)
+        { :min => 4.0, :max => 8.0, :color => 0xDFC50A },     // 4%-7.99%: Yellow (moderate)
+        { :min => 8.0, :max => 12.0, :color => 0xFE5400 },    // 8%-11.99%: Orange (hard)
+        { :min => 12.0, :max => 20.0, :color => 0xE52C17 },   // 12%-19.99%: Red (very hard)
+        { :min => 20.0, :max => 99.0, :color => 0x941C93 }    // ≥ 20%: Purple (extreme)
+    ];
+    
+    // Supported data types
+    static const SUPPORTED_DATA_TYPES = [
+        :power,
+        :heartRate,
+        :speed,
+        :cadence,
+        :timerTime,
+        :distance,
+        :elevationGain,
+        :calories,
+        :normalizedPower,
+        :avgNormalizedPower,
+        :avgPower,
+        :avgSpeed,
+        :grade
+    ];
+    
+    // Public interface methods
+    
+    static function getLayoutConfig() {
+        return LAYOUT;
+    }
+    
+    static function getBlockConfigs() {
+        return BLOCKS;
+    }
+    
+    static function getFTP() {
+        return FTP;
+    }
+    
+    static function getMaxHR() {
+        return MAX_HR;
+    }
+    
+    static function getLTHR() {
+        return LTHR;
+    }
+    
+    static function getPowerZones() {
+        return POWER_ZONES;
+    }
+    
+    static function getHRZones() {
+        return HR_ZONES;
+    }
+    
+    static function getGradeZones() {
+        return GRADE_ZONES;
+    }
+    
+    // Validate configuration
+    // Returns true if configuration is valid, false otherwise
+    static function validate() {
+        var errors = [];
+        
+        // Validate block count matches layout configuration
+        if (BLOCKS.size() != LAYOUT[:blockCount]) {
+            errors.add("Block count mismatch: BLOCKS has " + BLOCKS.size() + 
+                      " entries but LAYOUT specifies " + LAYOUT[:blockCount]);
+        }
+        
+        // Validate maximum 2 columns (for readability on small screens)
+        if (LAYOUT[:smallBlockCols] > 2) {
+            errors.add("Too many columns: " + LAYOUT[:smallBlockCols] + 
+                      ". Maximum 2 columns recommended for readability.");
+        }
+        
+        // Validate supported layouts: 5 blocks (2x2) or 7 blocks (3x2)
+        var blockCount = LAYOUT[:blockCount];
+        var rows = LAYOUT[:smallBlockRows];
+        var cols = LAYOUT[:smallBlockCols];
+        var isValid5 = (blockCount == 5 && rows == 2 && cols == 2);
+        var isValid7 = (blockCount == 7 && rows == 3 && cols == 2);
+        
+        if (!isValid5 && !isValid7) {
+            errors.add("Unsupported layout: " + blockCount + " blocks (" + rows + "x" + cols + 
+                      "). Supported: 5 blocks (2x2) or 7 blocks (3x2)");
+        }
+        
+        // Validate all data types are supported
+        for (var i = 0; i < BLOCKS.size(); i++) {
+            var dataType = BLOCKS[i][:dataType];
+            var isSupported = false;
+            
+            for (var j = 0; j < SUPPORTED_DATA_TYPES.size(); j++) {
+                if (SUPPORTED_DATA_TYPES[j] == dataType) {
+                    isSupported = true;
+                    break;
+                }
+            }
+            
+            if (!isSupported) {
+                errors.add("Unsupported data type at position " + i + ": " + dataType);
+            }
+        }
+        
+        // Validate FTP is positive
+        if (FTP <= 0) {
+            errors.add("Invalid FTP value: " + FTP + " (must be > 0)");
+        }
+        
+        // Validate MAX_HR if configured
+        // Note: MAX_HR can be null, which is valid (not configured)
+        // Only validate if it's not null
+        
+        // Log errors if any
+        if (errors.size() > 0) {
+            for (var i = 0; i < errors.size(); i++) {
+                Toybox.System.println("Config validation error: " + errors[i]);
+            }
+            return false;
+        }
+        
+        return true;
+    }
+}`;
+        }
+
+        function downloadConfig() {
+            generateConfig();
+            const configCode = document.getElementById('codePreview').textContent;
+            
+            const blob = new Blob([configCode], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Config_Generated.mc';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Inicializar
+        updateLayout();
+    </script>
+</body>
+</html>
